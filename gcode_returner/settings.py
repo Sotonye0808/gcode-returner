@@ -35,6 +35,9 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-default-key-change-in-prod
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
 
+DOCKER_ENV = os.path.exists('/app')
+GUNICORN_ENV = 'gunicorn' in os.environ.get('SERVER_SOFTWARE', '')
+
 # Get container hostname dynamically
 def get_container_hostname():
     try:
@@ -296,9 +299,9 @@ if os.path.exists('/app'):  # Running in Docker
 
 # Back4App Production Configuration
 BACK4APP_APP_ID = os.environ.get('BACK4APP_APP_ID')
-if BACK4APP_APP_ID or os.environ.get('BACK4APP_DEPLOYMENT'):
+if not DEBUG and (BACK4APP_APP_ID or os.environ.get('BACK4APP_DEPLOYMENT')):
     # Production settings for Back4App
-    DEBUG = False
+    # DEBUG = False
     # Filter out localhost for production
     #ALLOWED_HOSTS = [host.strip() for host in allowed_hosts if host.strip() and 'localhost' not in host and '127.0.0.1' not in host]
     
@@ -314,15 +317,18 @@ if BACK4APP_APP_ID or os.environ.get('BACK4APP_DEPLOYMENT'):
         ALLOWED_HOSTS.remove('*')
 
     ALLOWED_HOSTS.append(get_container_hostname() or 'back4app-container')
+
+    # Only enable SSL redirect for actual HTTPS deployment, not local Docker
+    if not DOCKER_ENV:  # Only enable SSL for actual deployment
+        SECURE_SSL_REDIRECT = True
+        SECURE_HSTS_SECONDS = 31536000
+        SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+        SECURE_HSTS_PRELOAD = True
+        SESSION_COOKIE_SECURE = True
+        CSRF_COOKIE_SECURE = True
     
-    SECURE_SSL_REDIRECT = True
-    SECURE_HSTS_SECONDS = 31536000
-    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-    SECURE_HSTS_PRELOAD = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_BROWSER_XSS_FILTER = True
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
     
     # CORS settings for production
     CORS_ALLOWED_ORIGINS = [

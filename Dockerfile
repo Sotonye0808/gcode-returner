@@ -33,6 +33,9 @@ COPY . .
 # Create necessary directories
 RUN mkdir -p logs staticfiles media gcode_experiments testing_images db
 
+# Run initial setup as root
+RUN python manage.py collectstatic --noinput --clear || echo "Static collection failed"
+
 # Set proper permissions
 RUN chmod -R 755 /app
 
